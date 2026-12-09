@@ -1,4 +1,4 @@
-# ScattererReflectionRange
+# Scatterer Reflection Range
 
 [Русский](README.md)
 
