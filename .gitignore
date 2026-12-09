@@ -1,0 +1,25 @@
+# --- Build artifacts (C# plugin) ---
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+*.csproj.user
+*.pdb
+*.log
+
+# --- Local machine-specific KSP path (each developer has their own) ---
+src/Properties/ksp-dir.props
+
+# --- Runtime output / deployed mod ---
+GameData/ScattererReflectionRange/*.dll
+GameData/ScattererReflectionRange/*.pdb
+
+# --- Release archives (package.bat) ---
+dist/
+
+# --- IDE / OS ---
+.vs/
+.vscode/
+Thumbs.db
+.DS_Store

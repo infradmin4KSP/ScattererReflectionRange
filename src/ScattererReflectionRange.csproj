@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <RootNamespace>ScattererReflectionRange</RootNamespace>
+    <AssemblyName>ScattererReflectionRange</AssemblyName>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Deterministic>true</Deterministic>
+    <!-- Без запросов к git: хеш коммита не попадает ни в версию DLL, ни в PDB (SourceLink), и DLL не зависит от коммита. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <DebugType>portable</DebugType>
+    <Version>1.0.0</Version>
+    <!-- Сборка для KSP 1.12.5: .NET Framework 4.8, C# 7.3, Unity 2019.4.18f1 (Mono) -->
+  </PropertyGroup>
+
+  <!--
+    Путь к KSP, по приоритету:
+      1. переменная окружения %KSPDIR%;
+      2. файл Properties\ksp-dir.props (см. ksp-dir.props.example).
+  -->
+  <Import Project="Properties\ksp-dir.props"
+          Condition="Exists('Properties\ksp-dir.props') and '$(KSPDir)' == ''" />
+  <Target Name="KspDirCheck" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(KSPDir)' == ''"
+           Text="KSP path not set. Set the environment variable KSPDIR or copy Properties\ksp-dir.props.example to Properties\ksp-dir.props and set KSPDir." />
+    <Error Condition="!Exists('$(KSPDir)\KSP_x64_Data\Managed\Assembly-CSharp.dll')"
+           Text="KSP assemblies not found at '$(KSPDir)'. Check KSPDIR / ksp-dir.props." />
+  </Target>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(KSPDir)\KSP_x64_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(KSPDir)\KSP_x64_Data\Managed\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(KSPDir)\KSP_x64_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!--
+    Атрибут KSPAssembly — из <Version> (major.minor): версия задаётся только там.
+  -->
+  <Target Name="GenerateKspAssemblyInfo" BeforeTargets="CoreCompile">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '^\d+\.\d+'))"
+           Text="Version '$(Version)' must start with major.minor (e.g. 1.0.0)." />
+    <PropertyGroup>
+      <KspVersionMajor>$([System.Text.RegularExpressions.Regex]::Replace('$(Version)', '^(\d+)\.(\d+).*$', '$1'))</KspVersionMajor>
+      <KspVersionMinor>$([System.Text.RegularExpressions.Regex]::Replace('$(Version)', '^(\d+)\.(\d+).*$', '$2'))</KspVersionMinor>
+      <KspAssemblyInfoFile>$(IntermediateOutputPath)KSPAssemblyInfo.g.cs</KspAssemblyInfoFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(KspAssemblyInfoFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="[assembly: KSPAssembly(&quot;$(AssemblyName)&quot;, $(KspVersionMajor), $(KspVersionMinor))]" />
+    <ItemGroup>
+      <Compile Include="$(KspAssemblyInfoFile)" />
+      <FileWrites Include="$(KspAssemblyInfoFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Собранная DLL — сразу в GameData мода.
+    С SrrSkipDeploy=true не копируется: GameData остаётся как была.
+  -->
+  <Target Name="DeployToGameData" AfterTargets="Build" Condition="'$(SrrSkipDeploy)' != 'true'">
+    <Copy SourceFiles="$(TargetPath)"
+          DestinationFolder="$(MSBuildProjectDirectory)\..\GameData\ScattererReflectionRange"
+          Condition="Exists('$(TargetPath)')"
+          SkipUnchangedFiles="true" />
+    <Message Importance="high"
+             Text="[ScattererReflectionRange] Deployed $(TargetFileName) -> GameData\ScattererReflectionRange" />
+  </Target>
+</Project>

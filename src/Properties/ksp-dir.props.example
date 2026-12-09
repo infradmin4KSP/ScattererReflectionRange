@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Путь к KSP, если не задана переменная окружения %KSPDIR% (у неё приоритет).
+  Скопируй файл в ksp-dir.props (он в .gitignore — у каждого свой путь).
+-->
+<Project>
+  <PropertyGroup>
+    <KSPDir>C:\Program Files (x86)\Steam\steamapps\common\Kerbal Space Program</KSPDir>
+  </PropertyGroup>
+</Project>
